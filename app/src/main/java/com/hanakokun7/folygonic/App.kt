@@ -26,8 +26,9 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.PlayArrow
 
-private val pieColors = listOf(Color(0xFF4CAF50), Color(0xFF03A9F4), Color(0xFFFF9800),
-    Color(0xFF03A9F4), Color(0xFFF44336), Color(0xFF607D8B))
+private val pieColors = listOf(Color(0xFFFFE958), Color(0xFF6EFF74), Color(0xFF3AE8FF),
+    Color(0xFFFFA61E), Color(0xFFA773FF), Color(0xFFFF5548)
+)
 private val TopControlHeight = 56.dp
 private val TopControlWidth = 56.dp
 
@@ -119,7 +120,7 @@ fun App(db: DictionaryDb, onSpeak: (String) -> Unit) {
                 VerticalDivider(Modifier.width(1.dp).fillMaxHeight())
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     val item = selected
-                    if (item != null)                     DetailView(item, onSpeak, onModify = { editWord = item; showAdd = true },
+                    if (item != null)                     DetailView(db, item, onSpeak, onModify = { editWord = item; showAdd = true },
                         onDelete = { showDelete = true }, onClose = { selected = null })
                     else Box(Modifier.fillMaxSize())
                 }
@@ -136,7 +137,7 @@ fun App(db: DictionaryDb, onSpeak: (String) -> Unit) {
                 WordList(words, onSelect = { selected = it }, Modifier.weight(1f))
             }
             selected?.let { item ->
-                DetailDialog(item, onSpeak,
+                DetailDialog(db, item, onSpeak,
                     onDelete = { showDelete = true },
                     onModify = { editWord = item; selected = null; showAdd = true },
                     onDismiss = { selected = null })
@@ -241,13 +242,14 @@ private fun WordList(words: List<Word>, onSelect: (Word) -> Unit, modifier: Modi
 
 @Composable
 private fun DetailView(
+    db: DictionaryDb,
     item: Word,
     onSpeak: (String) -> Unit,
     onModify: () -> Unit,
     onDelete: () -> Unit,
     onClose: () -> Unit
 ) {
-    val part = partLabel(item.hinsi)
+    val part = partLabel(db, item.hinsi)
     Column(Modifier.fillMaxSize()) {
         Text("${if (item.kanji == item.kotoba) item.kotoba else "${item.kanji} ${item.kotoba}"}\n$part\n${item.imi}\n${item.bikou}",
             Modifier.weight(1f).fillMaxWidth().padding(24.dp), style = MaterialTheme.typography.titleMedium)
@@ -260,10 +262,10 @@ private fun DetailView(
 }
 
 @Composable
-private fun DetailDialog(item: Word, onSpeak: (String) -> Unit, onDelete: () -> Unit, onModify: () -> Unit, onDismiss: () -> Unit) {
+private fun DetailDialog(db: DictionaryDb, item: Word, onSpeak: (String) -> Unit, onDelete: () -> Unit, onModify: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(onDismissRequest = onDismiss,
         text = {
-            Text("${if (item.kanji == item.kotoba) item.kotoba else "${item.kanji} ${item.kotoba}"}\n${partLabel(item.hinsi)}\n${item.imi}\n${item.bikou}")
+            Text("${if (item.kanji == item.kotoba) item.kotoba else "${item.kanji} ${item.kotoba}"}\n${partLabel(db, item.hinsi)}\n${item.imi}\n${item.bikou}")
         },
         confirmButton = {
             Row {
@@ -275,8 +277,8 @@ private fun DetailDialog(item: Word, onSpeak: (String) -> Unit, onDelete: () -> 
 }
 
 @Composable
-private fun partLabel(hinsi: Int): String = when (hinsi) {
-    0 -> "[${stringResource(R.string.preposition)}]"
+private fun partLabel(db: DictionaryDb, hinsi: Int): String = when (hinsi) {
+    0 -> "[${stringResource(if (db.koutyakugo()) R.string.particle else R.string.preposition)}]"
     1 -> "[${stringResource(R.string.noun)}]"
     2 -> "[${stringResource(R.string.verb)}]"
     3 -> "[${stringResource(R.string.adjective)}]"
@@ -296,7 +298,7 @@ private fun AddDialog(db: DictionaryDb, existing: Word?, onDismiss: () -> Unit, 
     val enterWord = stringResource(R.string.enter_word)
     val duplicateWord = stringResource(R.string.duplicate_word)
     val parts = listOf(
-        stringResource(R.string.preposition),
+        stringResource(if (db.koutyakugo()) R.string.particle else R.string.preposition),
         stringResource(R.string.noun),
         stringResource(R.string.verb),
         stringResource(R.string.adjective),
@@ -321,7 +323,8 @@ private fun AddDialog(db: DictionaryDb, existing: Word?, onDismiss: () -> Unit, 
                             }
                         }
                     }
-                    OutlinedTextField(kanji, { kanji = it }, label = { Text(stringResource(R.string.kanji)) }, singleLine = true)
+                    if (db.kanji_f())
+                        OutlinedTextField(kanji, { kanji = it }, label = { Text(stringResource(R.string.kanji)) }, singleLine = true)
                 }
                 OutlinedTextField(meaning, { meaning = it }, label = { Text(stringResource(R.string.meaning)) },
                     modifier = Modifier.heightIn(min = 72.dp))
@@ -401,7 +404,7 @@ private fun PieDialog(db: DictionaryDb, onDismiss: () -> Unit, onStudy: () -> Un
                 PieChart(values, 220.dp)
                 Spacer(Modifier.height(12.dp))
                 val labels = listOf(
-                    stringResource(R.string.preposition),
+                    stringResource(if (db.koutyakugo()) R.string.particle else R.string.preposition),
                     stringResource(R.string.noun),
                     stringResource(R.string.verb),
                     stringResource(R.string.adjective),

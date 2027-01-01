@@ -125,6 +125,24 @@ class DictionaryDb(private val context: Context) {
         }
     }
 
+    fun koutyakugo(): Boolean {
+        var lang = setting()?.first
+        if ((lang == "ja-JP") || (lang == "ko-KR")){
+            return true
+        } else {
+            return false
+        }
+    }
+
+    fun kanji_f(): Boolean {
+        var lang = setting()?.first
+        if ((lang == "ja-JP") || (lang == "zh-CN")){
+            return true
+        } else {
+            return false
+        }
+    }
+
     fun setup(lang: String, count: Int) {
         if (setting() == null) db.execSQL("INSERT INTO flag(lang,kazu) VALUES(?,?)", arrayOf(lang, count))
         else db.execSQL("UPDATE flag SET lang=?,kazu=?", arrayOf(lang, count))
